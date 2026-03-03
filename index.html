@@ -1,0 +1,1143 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chromebook → Dev Machine 🚀</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #151820;
+    --surface2: #1c2030;
+    --border: #2a2f45;
+    --accent: #00e5a0;
+    --accent2: #7c6af7;
+    --accent3: #f7a25a;
+    --danger: #ff5f87;
+    --text: #e8eaf2;
+    --muted: #6b7394;
+    --term-bg: #080b10;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .hero {
+    padding: 60px 24px 40px;
+    max-width: 860px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(0,229,160,0.12);
+    border: 1px solid rgba(0,229,160,0.3);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 2px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  h1 {
+    font-size: clamp(32px, 6vw, 56px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 60%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 540px;
+    margin-bottom: 40px;
+    font-weight: 400;
+  }
+
+  /* Progress bar */
+  .progress-track {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+  }
+
+  .progress-step {
+    flex: 1;
+    min-width: 80px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    transition: background 0.4s;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .progress-step.done { background: var(--accent); }
+  .progress-step.active { background: var(--accent2); }
+
+  .progress-labels {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+
+  .progress-label {
+    flex: 1;
+    min-width: 80px;
+    font-size: 10px;
+    font-family: 'Space Mono', monospace;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+
+  /* Main container */
+  .main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Section */
+  .section {
+    display: none;
+    animation: fadeSlide 0.4s ease;
+  }
+
+  .section.active { display: block; }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .section-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+    background: linear-gradient(180deg, var(--accent) 0%, transparent 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    min-width: 60px;
+  }
+
+  .section-title-block h2 {
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .section-title-block p {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  /* Steps */
+  .step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .step:hover { border-color: var(--accent2); }
+  .step.completed { border-color: rgba(0,229,160,0.4); }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .step-check {
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .step.completed .step-check {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  .step-title {
+    font-size: 15px;
+    font-weight: 700;
+    flex: 1;
+  }
+
+  .step-arrow {
+    color: var(--muted);
+    font-size: 12px;
+    transition: transform 0.2s;
+  }
+
+  .step.open .step-arrow { transform: rotate(180deg); }
+
+  .step-body {
+    display: none;
+    padding: 0 20px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .step.open .step-body { display: block; }
+
+  .step-desc {
+    color: var(--muted);
+    font-size: 13px;
+    padding: 12px 0 16px;
+    font-weight: 400;
+    line-height: 1.7;
+  }
+
+  /* Terminal */
+  .terminal {
+    background: var(--term-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .terminal-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #ffbd2e; }
+  .dot-g { background: #28ca41; }
+
+  .terminal-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: auto;
+    letter-spacing: 1px;
+  }
+
+  .terminal-body {
+    padding: 16px 18px;
+  }
+
+  .cmd-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .cmd-line:last-child { margin-bottom: 0; }
+
+  .prompt {
+    color: var(--accent);
+    flex-shrink: 0;
+    padding-top: 1px;
+  }
+
+  .cmd-text { color: #c9d1f0; flex: 1; }
+
+  .cmd-comment {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 3px;
+    font-style: italic;
+  }
+
+  .copy-btn {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    align-self: flex-start;
+  }
+
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-btn.copied { border-color: var(--accent); color: var(--accent); }
+
+  /* Explain box */
+  .explain-box {
+    background: rgba(124, 106, 247, 0.08);
+    border: 1px solid rgba(124, 106, 247, 0.25);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 12px;
+  }
+
+  .explain-box-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+    color: var(--accent2);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .explain-box p {
+    font-size: 13px;
+    color: #b0b8d8;
+    line-height: 1.7;
+    font-weight: 400;
+  }
+
+  .explain-box p + p { margin-top: 8px; }
+
+  .highlight { color: var(--accent3); font-family: 'Space Mono', monospace; font-size: 12px; }
+  .highlight-g { color: var(--accent); font-family: 'Space Mono', monospace; font-size: 12px; }
+  .highlight-p { color: var(--accent2); font-family: 'Space Mono', monospace; font-size: 12px; }
+
+  /* Info box */
+  .info-box {
+    background: rgba(247, 162, 90, 0.08);
+    border: 1px solid rgba(247, 162, 90, 0.3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #d4a86a;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+
+  .info-box strong { color: var(--accent3); }
+
+  /* Warning box */
+  .warn-box {
+    background: rgba(255, 95, 135, 0.07);
+    border: 1px solid rgba(255, 95, 135, 0.25);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 12px;
+    font-size: 13px;
+    color: #d48090;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+
+  /* Tag */
+  .tag {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent3);
+  }
+
+  /* Nav buttons */
+  .nav-btns {
+    display: flex;
+    gap: 12px;
+    margin-top: 32px;
+    justify-content: space-between;
+  }
+
+  .btn {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 28px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-prev {
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-prev:hover { border-color: var(--accent2); color: var(--text); }
+
+  .btn-next {
+    background: var(--accent);
+    color: #000;
+    margin-left: auto;
+  }
+
+  .btn-next:hover { background: #00ffb3; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,229,160,0.3); }
+
+  /* Section nav */
+  .section-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+
+  .tab-btn:hover, .tab-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,229,160,0.06);
+  }
+
+  /* Success section */
+  .success-box {
+    background: rgba(0,229,160,0.06);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 12px;
+    padding: 32px;
+    text-align: center;
+    margin-top: 24px;
+  }
+
+  .success-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .success-box h3 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .success-box p {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 600px) {
+    .hero { padding: 40px 16px 24px; }
+    .main { padding: 0 16px 60px; }
+    .btn { padding: 10px 18px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="badge">// SZKOLNY PRZEWODNIK 2025</div>
+  <h1>Chromebook → Dev Machine</h1>
+  <p class="subtitle">Linux + Python + VSCode w 30 minut. Bez magii — każda komenda wyjaśniona po ludzku.</p>
+
+  <div class="progress-track">
+    <div class="progress-step active" onclick="goTo(0)" id="prog-0"></div>
+    <div class="progress-step" onclick="goTo(1)" id="prog-1"></div>
+    <div class="progress-step" onclick="goTo(2)" id="prog-2"></div>
+    <div class="progress-step" onclick="goTo(3)" id="prog-3"></div>
+    <div class="progress-step" onclick="goTo(4)" id="prog-4"></div>
+  </div>
+  <div class="progress-labels">
+    <div class="progress-label">Linux</div>
+    <div class="progress-label">Terminal</div>
+    <div class="progress-label">Python</div>
+    <div class="progress-label">VSCode</div>
+    <div class="progress-label">Test!</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div class="section-tabs">
+    <button class="tab-btn active" onclick="goTo(0)">1. Linux</button>
+    <button class="tab-btn" onclick="goTo(1)">2. Terminal</button>
+    <button class="tab-btn" onclick="goTo(2)">3. Python</button>
+    <button class="tab-btn" onclick="goTo(3)">4. VSCode</button>
+    <button class="tab-btn" onclick="goTo(4)">5. Test!</button>
+  </div>
+
+  <!-- ============ SECTION 0: Linux ============ -->
+  <div class="section active" id="sec-0">
+    <div class="section-header">
+      <div class="section-num">01</div>
+      <div class="section-title-block">
+        <h2>Włączamy Linuxa 🐧</h2>
+        <p>ChromeOS ma ukryty tryb developerski z prawdziwym Linuxem. Włączymy go przez ustawienia.</p>
+      </div>
+    </div>
+
+    <div class="step open" id="step-0-0">
+      <div class="step-header" onclick="toggleStep('step-0-0')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-0-0')">✓</div>
+        <div class="step-title">Otwórz Ustawienia Chrome OS</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Kliknij zegar w prawym dolnym rogu → ikona zębatki ⚙️ → otwierają się Ustawienia.</p>
+        <div class="info-box">
+          <strong>💡 Skrót:</strong> Możesz też wcisnąć <strong>Alt + Shift + S</strong> żeby otworzyć panel systemowy, a stamtąd kliknąć zębatkę.
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-0-1">
+      <div class="step-header" onclick="toggleStep('step-0-1')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-0-1')">✓</div>
+        <div class="step-title">Znajdź opcję "Linux (środowisko programistyczne)"</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">W menu po lewej stronie kliknij <strong>"Zaawansowane"</strong> → <strong>"Deweloperzy"</strong> → zobaczysz sekcję <strong>"Środowisko programistyczne Linux"</strong>. Kliknij <strong>"Włącz"</strong>.</p>
+        <div class="warn-box">
+          ⏳ Instalacja trwa <strong>5–15 minut</strong>. Chromebook pobierze cały system Linux i skonfiguruje go. Nie wyłączaj laptopa!
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-0-2">
+      <div class="step-header" onclick="toggleStep('step-0-2')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-0-2')">✓</div>
+        <div class="step-title">Ustaw nazwę użytkownika i rozmiar dysku</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">ChromeOS zapyta o nazwę użytkownika (wpisz cokolwiek, np. swoje imię małymi literami) i ile miejsca przeznaczyć na Linuxa. <strong>Minimum 10 GB</strong> — tyle wystarczy na start.</p>
+        <div class="info-box">
+          <strong>💡 Dobra praktyka:</strong> Nazwy użytkowników w Linuxie piszemy <strong>małymi literami, bez spacji</strong>, np. <code class="tag">janek</code> a nie <code class="tag">Janek Kowalski</code>.
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-0-3">
+      <div class="step-header" onclick="toggleStep('step-0-3')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-0-3')">✓</div>
+        <div class="step-title">Terminal się otworzył? 🎉</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Po zakończeniu instalacji automatycznie otworzy się okno terminala z mrugającym kursorem. Widzisz coś takiego?</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line"><span class="prompt">$</span><span class="cmd-text" style="color: var(--accent);">janek@penguin:~$  <span style="animation: blink 1s infinite; display: inline-block; width: 8px; height: 14px; background: var(--accent); vertical-align: middle;"></span></span></div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Co to znaczy?</div>
+          <p><span class="highlight">janek</span> — twoja nazwa użytkownika<br>
+          <span class="highlight">@penguin</span> — nazwa komputera (Chromebook nazywa maszynę Linuxa "penguin" — pingwin! 🐧)<br>
+          <span class="highlight">:~$</span> — jesteś w folderze domowym (<code class="tag">~</code> to skrót od <code class="tag">/home/janek</code>), a <code class="tag">$</code> oznacza że jesteś zwykłym użytkownikiem, nie administratorem</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-btns">
+      <button class="btn btn-next" onclick="goTo(1)">Dalej → Terminal →</button>
+    </div>
+  </div>
+
+  <!-- ============ SECTION 1: Terminal basics ============ -->
+  <div class="section" id="sec-1">
+    <div class="section-header">
+      <div class="section-num">02</div>
+      <div class="section-title-block">
+        <h2>Aktualizujemy system 🔄</h2>
+        <p>Zanim zainstalujemy cokolwiek, musimy powiedzieć systemowi żeby sprawdził czy ma najnowsze wersje programów. To jak "odświeżenie" App Store'a.</p>
+      </div>
+    </div>
+
+    <div class="step open" id="step-1-0">
+      <div class="step-header" onclick="toggleStep('step-1-0')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-1-0')">✓</div>
+        <div class="step-title">Zaktualizuj listę pakietów</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Wpisz poniższe polecenie i naciśnij <strong>Enter</strong>. Zostaniesz zapytany o hasło (to hasło konta Google) — podczas wpisywania nic nie będzie widoczne, ale to normalne!</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">sudo apt update</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'sudo apt update')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Rozkładamy na czynniki pierwsze</div>
+          <p><span class="highlight">sudo</span> — "Super User DO" — uruchamia komendę z uprawnieniami administratora. Jak "uruchom jako administrator" w Windows. Linux pyta o hasło dla bezpieczeństwa.</p>
+          <p><span class="highlight">apt</span> — "Advanced Package Tool" — menadżer pakietów w Linuxie Debian/Ubuntu. To jak App Store, tylko obsługiwany przez terminal.</p>
+          <p><span class="highlight">update</span> — nie aktualizuje jeszcze programów! Tylko <em>pobiera listę</em> dostępnych aktualizacji. Jak sprawdzenie "co nowego w sklepie" bez kupowania.</p>
+        </div>
+        <div class="info-box">
+          <strong>💡 Ciekawostka:</strong> Widzisz mnóstwo tekstu lecącego po ekranie? To normalne — Linux pokazuje co robi. Na końcu powinna pojawić się informacja ile pakietów można zaktualizować.
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-1-1">
+      <div class="step-header" onclick="toggleStep('step-1-1')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-1-1')">✓</div>
+        <div class="step-title">Zainstaluj aktualizacje</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Teraz dopiero zainstalujemy to co znaleźliśmy. System zapyta się czy chcesz instalować — wpisz <strong>Y</strong> i Enter.</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">sudo apt upgrade -y</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'sudo apt upgrade -y')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Co tu się dzieje?</div>
+          <p><span class="highlight">upgrade</span> — teraz już naprawdę instaluje nowsze wersje programów. Różnica: <code class="tag">update</code> = sprawdź co jest dostępne, <code class="tag">upgrade</code> = zainstaluj to.</p>
+          <p><span class="highlight">-y</span> — flaga która mówi "yes na wszystko". Bez niej system co chwilę pyta "czy chcesz zainstalować? [Y/n]". Flagi zaczynają się od <code class="tag">-</code> i modyfikują działanie komendy.</p>
+        </div>
+        <div class="warn-box">⏳ To też może chwilę potrwać (2–10 minut). Poczekaj aż wróci kursor <code class="tag">$</code>.</div>
+      </div>
+    </div>
+
+    <div class="nav-btns">
+      <button class="btn btn-prev" onclick="goTo(0)">← Linux</button>
+      <button class="btn btn-next" onclick="goTo(2)">Dalej → Python →</button>
+    </div>
+  </div>
+
+  <!-- ============ SECTION 2: Python ============ -->
+  <div class="section" id="sec-2">
+    <div class="section-header">
+      <div class="section-num">03</div>
+      <div class="section-title-block">
+        <h2>Instalujemy Pythona 🐍</h2>
+        <p>Python jest prawdopodobnie już zainstalowany na Linuxie — sprawdzimy, a potem dodamy pip (instalator bibliotek).</p>
+      </div>
+    </div>
+
+    <div class="step open" id="step-2-0">
+      <div class="step-header" onclick="toggleStep('step-2-0')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-2-0')">✓</div>
+        <div class="step-title">Sprawdź czy Python już jest</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">python3 --version</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'python3 --version')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Wyjaśnienie</div>
+          <p><span class="highlight">python3</span> — wywołujemy Pythona w wersji 3 (ważne: <code class="tag">python</code> bez trójki to stary Python 2, już nie używany). W Linuxie oba mogą być zainstalowane.</p>
+          <p><span class="highlight">--version</span> — flaga z dwoma myślnikami to dłuższa wersja flagi (można też <code class="tag">-V</code>). Pyta program "jaka jesteś wersja?". Jeśli widzisz <code class="tag">Python 3.x.x</code> — super, jest!</p>
+        </div>
+        <div class="info-box">
+          <strong>Jeśli widzisz błąd</strong> — przejdź do następnego kroku i zainstaluj Pythona ręcznie. Jeśli widzisz <code class="tag">Python 3.x.x</code> — skocz od razu do kroku z pipem.
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-2-1">
+      <div class="step-header" onclick="toggleStep('step-2-1')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-2-1')">✓</div>
+        <div class="step-title">(Opcjonalnie) Zainstaluj Pythona</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Tylko jeśli poprzedni krok zwrócił błąd:</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">sudo apt install python3 -y</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'sudo apt install python3 -y')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 install = pobierz i zainstaluj</div>
+          <p><span class="highlight">apt install</span> — komenda do instalowania programów. Wpisz nazwę pakietu po słowie <code class="tag">install</code> i apt go znajdzie, pobierze i zainstaluje. Proste!</p>
+          <p><span class="highlight">python3</span> — nazwa pakietu który chcemy zainstalować. W repozytoriach Linuxa są tysiące takich pakietów — możesz instalować je jednym słowem.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-2-2">
+      <div class="step-header" onclick="toggleStep('step-2-2')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-2-2')">✓</div>
+        <div class="step-title">Zainstaluj pip — menadżer bibliotek</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">pip to narzędzie do instalowania bibliotek Pythona (numpy, pandas, requests, pygame...). Bez niego jesteś ograniczony do podstawowych funkcji.</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">sudo apt install python3-pip -y</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'sudo apt install python3-pip -y')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Czym jest pip?</div>
+          <p><span class="highlight">pip</span> to "Pip Installs Packages" — rekurencyjny skrót (nazwa zawiera siebie, takie programistyczne żarty 😄). To App Store dla bibliotek Pythona — po instalacji możesz pisać <code class="tag">pip install numpy</code> i gotowe.</p>
+          <p><span class="highlight">python3-pip</span> — w systemie apt pakiet nazywa się tak, z myślnikiem. Konwencja nazewnictwa: <code class="tag">python3-COKOLWIEK</code> oznacza że to biblioteka/narzędzie dla Python 3.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-2-3">
+      <div class="step-header" onclick="toggleStep('step-2-3')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-2-3')">✓</div>
+        <div class="step-title">Zainstaluj venv — wirtualne środowiska</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">VSCode będzie potrzebował venv do tworzenia wirtualnych środowisk dla projektów.</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">sudo apt install python3-venv -y</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'sudo apt install python3-venv -y')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Po co wirtualne środowiska?</div>
+          <p><span class="highlight">venv</span> — "virtual environment". Wyobraź sobie że masz dwa projekty: jeden potrzebuje biblioteki X w wersji 1.0, drugi tej samej biblioteki w wersji 2.0. Bez venv masz problem! Z venv każdy projekt ma swój "bąbel" z własnymi bibliotekami — nie mieszają się.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-btns">
+      <button class="btn btn-prev" onclick="goTo(1)">← Terminal</button>
+      <button class="btn btn-next" onclick="goTo(3)">Dalej → VSCode →</button>
+    </div>
+  </div>
+
+  <!-- ============ SECTION 3: VSCode ============ -->
+  <div class="section" id="sec-3">
+    <div class="section-header">
+      <div class="section-num">04</div>
+      <div class="section-title-block">
+        <h2>Instalujemy VSCode 💻</h2>
+        <p>Visual Studio Code to edytor kodu od Microsoftu — darmowy, potężny, używany przez miliony programistów.</p>
+      </div>
+    </div>
+
+    <div class="step open" id="step-3-0">
+      <div class="step-header" onclick="toggleStep('step-3-0')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-3-0')">✓</div>
+        <div class="step-title">Pobierz plik instalacyjny VSCode</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Wejdź na <strong>code.visualstudio.com</strong> i pobierz wersję <strong>.deb (Debian, Ubuntu)</strong>. Plik wyląduje w folderze Pobrane pliki.</p>
+        <div class="info-box">
+          <strong>💡 .deb?</strong> To format pakietu instalacyjnego dla systemów opartych na Debianie (w tym Ubuntu, którym jest Linux na Chromebooku). Jak <code class="tag">.exe</code> na Windows albo <code class="tag">.dmg</code> na Macu.
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-3-1">
+      <div class="step-header" onclick="toggleStep('step-3-1')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-3-1')">✓</div>
+        <div class="step-title">Przenieś plik do folderu Linuxa</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">W menedżerze plików (Pliki) znajdź pobrany plik <code class="tag">.deb</code> w "Pliki → Pobrane". Kliknij go prawym przyciskiem i wybierz <strong>"Udostępnij dla Linuxa"</strong>. Plik pojawi się w folderze <code class="tag">/home/twojnazwisko/</code> w systemie Linux.</p>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Dwa systemy = dwa systemy plików</div>
+          <p>ChromeOS i Linux to <em>oddzielne systemy</em> działające obok siebie. Mają osobne foldery! Żeby Linux mógł zobaczyć plik pobrany przez Chrome, musisz go "podzielić" — to właśnie robi opcja "Udostępnij dla Linuxa".</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-3-2">
+      <div class="step-header" onclick="toggleStep('step-3-2')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-3-2')">✓</div>
+        <div class="step-title">Zainstaluj VSCode przez terminal</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Wróć do terminala. Najpierw przejdź do folderu gdzie jest plik, potem go zainstaluj:</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">cd ~</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'cd ~')">kopiuj</button>
+            </div>
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">ls *.deb</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'ls *.deb')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Dwie nowe komendy!</div>
+          <p><span class="highlight">cd</span> — "Change Directory" — zmiana folderu. <code class="tag">cd ~</code> przenosi do folderu domowego. <code class="tag">cd dokumenty</code> przejdzie do folderu "dokumenty". To jak klikanie w foldery, ale w terminalu.</p>
+          <p><span class="highlight">ls</span> — "LiSt" — wyświetla zawartość bieżącego folderu. <code class="tag">ls *.deb</code> pokazuje tylko pliki kończące się na <code class="tag">.deb</code> — gwiazdka to "joker" (wildcard), zastępuje dowolny tekst.</p>
+        </div>
+        <div class="terminal" style="margin-top: 16px;">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL — INSTALACJA</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">sudo dpkg -i code_*.deb</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'sudo dpkg -i code_*.deb')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 dpkg?</div>
+          <p><span class="highlight">dpkg</span> — "Debian PacKaGe manager" — narzędzie do instalowania plików <code class="tag">.deb</code>. To niższy poziom niż <code class="tag">apt</code> — apt sam pobiera pliki z internetu, dpkg instaluje już pobrany plik.</p>
+          <p><span class="highlight">-i</span> — flaga "install". Mówi dpkg: "zainstaluj ten plik".</p>
+          <p><span class="highlight">code_*.deb</span> — gwiazdka zastępuje numer wersji. Zamiast pisać <code class="tag">code_1.89.1-amd64.deb</code> (długa nazwa!), piszemy <code class="tag">code_*.deb</code> i shell sam dopasuje plik.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-3-3">
+      <div class="step-header" onclick="toggleStep('step-3-3')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-3-3')">✓</div>
+        <div class="step-title">Napraw ewentualne zależności</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">dpkg czasem narzeka że brakuje jakichś zależności. Naprawia to jedna komenda:</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">sudo apt --fix-broken install -y</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'sudo apt --fix-broken install -y')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Zależności — co to?</div>
+          <p><span class="highlight">--fix-broken</span> — VSCode potrzebuje kilku innych programów żeby działać (tzw. <em>dependencies</em>). dpkg instaluje sam VSCode, ale nie pobiera brakujących części. Ta komenda mówi apt: "znajdź i zainstaluj wszystko czego brakuje".</p>
+          <p>To zjawisko "zależności" jest wszędzie w programowaniu — prawie żaden program nie działa całkowicie sam. Zawsze korzysta z cudzych bibliotek i narzędzi.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-3-4">
+      <div class="step-header" onclick="toggleStep('step-3-4')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-3-4')">✓</div>
+        <div class="step-title">Uruchom VSCode</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Możesz uruchomić VSCode z terminala:</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">code .</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'code .')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Magia kropki</div>
+          <p><span class="highlight">code</span> — komenda uruchamiająca VSCode. Możesz też znaleźć go w menu aplikacji ChromeOS.</p>
+          <p><span class="highlight">.</span> (kropka) — w terminalu kropka oznacza "bieżący folder". <code class="tag">code .</code> otwiera VSCode w folderze, w którym teraz jesteś. Możesz też napisać <code class="tag">code /ścieżka/do/projektu</code> żeby otworzyć konkretny folder.</p>
+        </div>
+        <div class="info-box">
+          <strong>Bonus:</strong> Zainstaluj rozszerzenie <strong>Python</strong> (autorstwa Microsoft) w VSCode — kliknij ikonę puzzli po lewej stronie, wyszukaj "Python" i zainstaluj. VSCode będzie teraz podkreślał błędy i podpowiadał kod!
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-btns">
+      <button class="btn btn-prev" onclick="goTo(2)">← Python</button>
+      <button class="btn btn-next" onclick="goTo(4)">Dalej → Test! →</button>
+    </div>
+  </div>
+
+  <!-- ============ SECTION 4: Test ============ -->
+  <div class="section" id="sec-4">
+    <div class="section-header">
+      <div class="section-num">05</div>
+      <div class="section-title-block">
+        <h2>Sprawdzamy czy działa! 🧪</h2>
+        <p>Napiszemy pierwszy program i upewnimy się że wszystko gra.</p>
+      </div>
+    </div>
+
+    <div class="step open" id="step-4-0">
+      <div class="step-header" onclick="toggleStep('step-4-0')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-4-0')">✓</div>
+        <div class="step-title">Stwórz folder na projekty</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">mkdir ~/projekty</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'mkdir ~/projekty')">kopiuj</button>
+            </div>
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">cd ~/projekty</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'cd ~/projekty')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 mkdir</div>
+          <p><span class="highlight">mkdir</span> — "MaKe DIRectory" — tworzy nowy folder. <code class="tag">mkdir projekty</code> stworzy folder "projekty" w bieżącej lokalizacji. <code class="tag">~/projekty</code> tworzy go bezpośrednio w folderze domowym.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-4-1">
+      <div class="step-header" onclick="toggleStep('step-4-1')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-4-1')">✓</div>
+        <div class="step-title">Napisz swój pierwszy program w VSCode</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">code hello.py</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'code hello.py')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <p class="step-desc" style="margin-top: 14px;">Otworzy się VSCode z nowym plikiem. Wpisz w nim:</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">hello.py</span></div>
+          <div class="terminal-body" style="color: #c9d1f0; font-family: 'Space Mono', monospace; font-size: 13px;">
+            <div style="margin-bottom: 4px;"><span style="color: #7c6af7;">print</span>(<span style="color: #f7a25a;">"Cześć! Mój Chromebook jest teraz maszyną developerską 🚀"</span>)</div>
+            <div style="margin-bottom: 4px;"><span style="color: #7c6af7;">print</span>(<span style="color: #f7a25a;">"Python działa!"</span>)</div>
+            <div><span style="color: #00e5a0;">for</span> i <span style="color: #00e5a0;">in</span> <span style="color: #7c6af7;">range</span>(<span style="color: var(--accent3);">5</span>): <span style="color: var(--muted);"># pętla od 0 do 4</span></div>
+            <div style="padding-left: 20px;"><span style="color: #7c6af7;">print</span>(<span style="color: #f7a25a;">f"Liczba: </span><span style="color: #00e5a0;">{i}</span><span style="color: #f7a25a;">"</span>)</div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Nie wiesz co to znaczy?</div>
+          <p><span class="highlight">print()</span> — wypisuje tekst na ekranie. Twój najlepszy przyjaciel do debugowania.</p>
+          <p><span class="highlight">for i in range(5):</span> — pętla, która wykonuje się 5 razy. <code class="tag">i</code> przyjmuje wartości 0, 1, 2, 3, 4.</p>
+          <p><span class="highlight">f"Liczba: {i}"</span> — f-string. Litera <code class="tag">f</code> przed cudzysłowem sprawia że Python podmienia <code class="tag">{i}</code> na wartość zmiennej. Przydatne!</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="step-4-2">
+      <div class="step-header" onclick="toggleStep('step-4-2')">
+        <div class="step-check" onclick="event.stopPropagation(); completeStep('step-4-2')">✓</div>
+        <div class="step-title">Uruchom program</div>
+        <div class="step-arrow">▼</div>
+      </div>
+      <div class="step-body">
+        <p class="step-desc">Zapisz plik (Ctrl+S) i uruchom go z terminala:</p>
+        <div class="terminal">
+          <div class="terminal-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span><span class="terminal-label">TERMINAL</span></div>
+          <div class="terminal-body">
+            <div class="cmd-line">
+              <span class="prompt">$</span>
+              <span class="cmd-text">python3 hello.py</span>
+              <button class="copy-btn" onclick="copyCmd(this, 'python3 hello.py')">kopiuj</button>
+            </div>
+          </div>
+        </div>
+        <div class="explain-box">
+          <div class="explain-box-header">🧠 Jak uruchamiamy skrypty?</div>
+          <p><span class="highlight">python3 hello.py</span> — mówimy: "hej Python, uruchom plik <code class="tag">hello.py</code>". Python czyta plik linijka po linijce i wykonuje kod. Prosto!</p>
+          <p>Możesz też nacisnąć przycisk ▶️ w VSCode (po zainstalowaniu rozszerzenia Python) albo wcisnąć <strong>F5</strong>.</p>
+        </div>
+        <div class="info-box">
+          <strong>Oczekiwany wynik:</strong> Powinieneś zobaczyć "Cześć! Mój Chromebook..." oraz liczby od 0 do 4. Jeśli tak — GRATULACJE! Wszystko działa! 🎉
+        </div>
+      </div>
+    </div>
+
+    <div class="success-box">
+      <span class="success-icon">🎉</span>
+      <h3>Gotowe! Jesteś developerem!</h3>
+      <p>Twój Chromebook ma teraz Linuxa, Pythona i VSCode.<br>
+      Możesz pisać programy, uczyć się data science, robić gry — niebo to limit.</p>
+      <div style="margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;">
+        <span class="tag">pip install numpy</span>
+        <span class="tag">pip install pygame</span>
+        <span class="tag">pip install flask</span>
+        <span class="tag">pip install pandas</span>
+      </div>
+    </div>
+
+    <div class="nav-btns">
+      <button class="btn btn-prev" onclick="goTo(3)">← VSCode</button>
+    </div>
+  </div>
+
+</div>
+
+<style>
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+</style>
+
+<script>
+  let current = 0;
+  const total = 5;
+
+  function goTo(n) {
+    document.getElementById('sec-' + current).classList.remove('active');
+    document.getElementById('prog-' + current).classList.remove('active');
+
+    current = n;
+
+    document.getElementById('sec-' + current).classList.add('active');
+
+    for (let i = 0; i < total; i++) {
+      const p = document.getElementById('prog-' + i);
+      p.classList.remove('active', 'done');
+      if (i < current) p.classList.add('done');
+      else if (i === current) p.classList.add('active');
+    }
+
+    const tabs = document.querySelectorAll('.tab-btn');
+    tabs.forEach((t, i) => {
+      t.classList.toggle('active', i === current);
+    });
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggleStep(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('open');
+  }
+
+  function completeStep(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('completed');
+  }
+
+  function copyCmd(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = 'skopiowano!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.classList.remove('copied');
+      }, 1800);
+    });
+  }
+</script>
+
+</body>
+</html>
